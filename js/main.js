@@ -4,6 +4,7 @@ import { Input } from './engine/input.js';
 import { ParchmentStudio } from './world/parchmentStudio.js';
 import { World } from './world/world.js';
 import { PenNib } from './entities/penNib.js';
+import { Tachometer } from './entities/tachometer.js';
 import { HUD } from './ui/hud.js';
 
 function init() {
@@ -31,6 +32,16 @@ function init() {
       hud.setInk(100);
       hud.setStatus(gameState.mode);
     },
+    onSpeedDown: () => {
+      if (penNib) {
+        penNib.adjustSpeedSetting(-0.15);
+      }
+    },
+    onSpeedUp: () => {
+      if (penNib) {
+        penNib.adjustSpeedSetting(0.15);
+      }
+    },
   });
 
   hud.setStatus(gameState.mode);
@@ -53,7 +64,9 @@ function init() {
 
   const input = new Input(canvas, engine);
   penNib = new PenNib(input, studio);
+  const tachometer = new Tachometer(penNib);
   world.addEntity(penNib);
+  world.addEntity(tachometer);
 
   engine.start();
 }

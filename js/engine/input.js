@@ -15,6 +15,8 @@ export class Input {
     this._onPointerDown = this._handlePointerDown.bind(this);
     this._onPointerMove = this._handlePointerMove.bind(this);
     this._onPointerUp = this._handlePointerUp.bind(this);
+    this._onWheel = this._handleWheel.bind(this);
+    this.wheelDelta = 0;
 
     window.addEventListener('keydown', this._onKeyDown);
     window.addEventListener('keyup', this._onKeyUp);
@@ -22,6 +24,7 @@ export class Input {
     window.addEventListener('pointermove', this._onPointerMove);
     window.addEventListener('pointerup', this._onPointerUp);
     window.addEventListener('pointercancel', this._onPointerUp);
+    canvas.addEventListener('wheel', this._onWheel, { passive: false });
   }
 
   _handleKeyDown(e) {
@@ -65,6 +68,28 @@ export class Input {
     this.pointer.active = false;
   }
 
+  _handleWheel(e) {
+    e.preventDefault();
+    if (e.deltaY < 0) {
+      this.wheelDelta += 1;
+    } else if (e.deltaY > 0) {
+      this.wheelDelta -= 1;
+    }
+  }
+
+  consumeWheelSteps() {
+    const steps = this.wheelDelta;
+    this.wheelDelta = 0;
+    return steps;
+  }
+
+  getSpeedHoldDirection() {
+    let dir = 0;
+    if (this.keys.has('KeyQ')) dir -= 1;
+    if (this.keys.has('KeyR')) dir += 1;
+    return dir;
+  }
+
   getMoveVector() {
     let dx = 0;
     let dy = 0;
@@ -93,5 +118,6 @@ export class Input {
     window.removeEventListener('pointermove', this._onPointerMove);
     window.removeEventListener('pointerup', this._onPointerUp);
     window.removeEventListener('pointercancel', this._onPointerUp);
+    this.canvas.removeEventListener('wheel', this._onWheel);
   }
 }

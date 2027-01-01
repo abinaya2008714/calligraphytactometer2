@@ -13,6 +13,14 @@ const INK_DRAIN_RATE = 28;
 const INK_RECOVER_RATE = 14;
 const MAX_INK = 100;
 
+export const MIN_SPEED_SETTING = 0.25;
+export const MAX_SPEED_SETTING = 2.5;
+export const DEFAULT_SPEED_SETTING = 1.0;
+const SPEED_HOLD_RATE = 0.85;
+const SPEED_STEP = 0.15;
+const OVERDRIVE_THRESHOLD = 1.2;
+const OVERDRIVE_INK_DRAIN = 8;
+
 export class PenNib {
   constructor(input, studio = null) {
     this.input = input;
@@ -32,13 +40,31 @@ export class PenNib {
     this.angle = -Math.PI / 4;
     this.ink = MAX_INK;
     this.speed = 0;
+    this.speedSetting = DEFAULT_SPEED_SETTING;
     this.idleTime = 0;
     this.trail = [];
     this._trailAccum = 0;
   }
 
+  adjustSpeedSetting(delta) {
+    this.speedSetting = Math.max(
+      MIN_SPEED_SETTING,
+      Math.min(MAX_SPEED_SETTING, this.speedSetting + delta)
+    );
+  }
+
   update(dt) {
     this.idleTime += dt;
+
+    // Speed control via Q/R hold and mouse wheel
+    const holdDir = this.input.getSpeedHoldDirection();
+    if (holdDir !== 0) {
+      this.adjustSpeedSetting(holdDir * SPEED_HOLD_RATE * dt);
+    }
+    const wheelSteps = this.input.consumeWheelSteps();
+    if (wheelSteps !== 0) {
+      this.adjustSpeedSetting(wheelSteps * SPEED_STEP);
+    }
 
     const move = this.input.getMoveVector();
     let dirX = 0;
@@ -61,9 +87,19 @@ export class PenNib {
     }
 
     const wantsSurge = this.input.isSurging() && hasInput && this.ink > 0;
+    const isOverdrive = this.speedSetting > OVERDRIVE_THRESHOLD;
+
     if (wantsSurge) {
       this.ink = Math.max(0, this.ink - INK_DRAIN_RATE * dt);
-    } else {
+    }
+    if (isOverdrive) {
+      const overdriveDrain = (this.speedSetting - OVERDRIVE_THRESHOLD) * OVERDRIVE_INK_DRAIN;
+      this.ink = Math.max(0, this.ink - overdriveDrain * dt);
+      if (this.ink <= 0) {
+        this.speedSetting = DEFAULT_SPEED_SETTING;
+      }
+    }
+    if (!wantsSurge && !isOverdrive) {
       this.ink = Math.min(MAX_INK, this.ink + INK_RECOVER_RATE * dt);
     }
 
@@ -84,7 +120,7 @@ export class PenNib {
 
     const spillFactor = this.inInkSpill ? INK_SPILL_SPEED_MULTIPLIER : 1;
     const targetSpeed = hasInput
-      ? BASE_SPEED * (wantsSurge ? SURGE_MULTIPLIER : 1) * spillFactor
+      ? BASE_SPEED * this.speedSetting * (wantsSurge ? SURGE_MULTIPLIER : 1) * spillFactor
       : 0;
     const targetVx = dirX * targetSpeed;
     const targetVy = dirY * targetSpeed;
