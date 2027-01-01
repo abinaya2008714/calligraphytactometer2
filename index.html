@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1336 Calligraphy Tachometer</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header id="top-bar" class="bar top-bar">
+    <div class="bar-group">
+      <span class="app-title">G1336 Calligraphy Tachometer</span>
+    </div>
+    <div class="bar-group info-readouts">
+      <span class="readout">Speed: <strong id="readout-speed">0</strong> px/s</span>
+      <span class="readout">Status: <strong id="readout-status">Ready</strong></span>
+    </div>
+  </header>
+
+  <main id="canvas-container" class="canvas-container">
+    <canvas id="main-canvas"></canvas>
+  </main>
+
+  <footer id="bottom-bar" class="bar bottom-bar">
+    <div class="bar-group">
+      <button id="btn-clear" type="button" class="btn">Clear</button>
+      <button id="btn-reset" type="button" class="btn">Reset</button>
+    </div>
+  </footer>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
