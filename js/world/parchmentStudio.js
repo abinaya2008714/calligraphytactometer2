@@ -2,6 +2,34 @@ import { GAME_WIDTH, GAME_HEIGHT } from '../engine/engine.js';
 
 export class ParchmentStudio {
   constructor() {
+    this.bounds = {
+      minX: 30,
+      maxX: GAME_WIDTH - 30,
+      minY: 39,
+      maxY: GAME_HEIGHT - 39,
+    };
+
+    this.solidCircles = [
+      { x: 250, y: 84, r: 30 },
+      { x: 550, y: 84, r: 30 },
+      { x: 850, y: 84, r: 30 },
+    ];
+
+    this.solidRects = [
+      // Brass shaft linking spoked wheels
+      { x: 250, y: 78, w: 600, h: 12 },
+      // Ink refill desk & inkwell (lower left)
+      { x: 68, y: 508, w: 154, h: 48 },
+      { x: 94, y: 484, w: 34, h: 28 },
+      // Pressure valve (lower right)
+      { x: 896, y: 488, w: 122, h: 46 },
+    ];
+
+    this.inkSpills = [
+      { x: 340, y: 260, r: 42 },
+      { x: 740, y: 370, r: 48 },
+    ];
+
     this.cache = document.createElement('canvas');
     this.cache.width = GAME_WIDTH;
     this.cache.height = GAME_HEIGHT;
@@ -16,6 +44,7 @@ export class ParchmentStudio {
     this._drawAgedParchment(ctx, w, h);
     this._drawRuledLines(ctx, w, h);
     this._drawCalligraphyFlourishes(ctx, w, h);
+    this._drawInkSpills(ctx);
     this._drawWoodenScrollDowels(ctx, w, h);
     this._drawBrassShaftsAndWheels(ctx);
     this._drawThreeRedSeals(ctx);
@@ -294,6 +323,26 @@ export class ParchmentStudio {
 
     this._drawLabel(ctx, 'PRESSURE VALVE', x + 77, y + 78);
     ctx.restore();
+  }
+
+  _drawInkSpills(ctx) {
+    for (const spill of this.inkSpills) {
+      ctx.save();
+      ctx.translate(spill.x, spill.y);
+
+      const grad = ctx.createRadialGradient(0, 0, spill.r * 0.2, 0, 0, spill.r);
+      grad.addColorStop(0, 'rgba(20, 18, 24, 0.82)');
+      grad.addColorStop(0.75, 'rgba(30, 26, 34, 0.68)');
+      grad.addColorStop(1, 'rgba(30, 26, 34, 0)');
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, spill.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      this._drawLabel(ctx, 'INK SPILL', 0, spill.r + 12);
+      ctx.restore();
+    }
   }
 
   _drawLabel(ctx, text, x, y, color = '#4a3219') {

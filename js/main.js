@@ -52,7 +52,7 @@ function init() {
   );
 
   const input = new Input(canvas, engine);
-  penNib = new PenNib(input);
+  penNib = new PenNib(input, studio);
   world.addEntity(penNib);
 
   engine.start();

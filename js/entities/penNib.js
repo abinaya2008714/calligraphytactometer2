@@ -1,14 +1,26 @@
 import { GAME_WIDTH, GAME_HEIGHT } from '../engine/engine.js';
+import {
+  resolveCircleRect,
+  resolveCircleCircle,
+  circleIntersectsCircle,
+} from '../engine/collision.js';
 
 const BASE_SPEED = 240;
 const SURGE_MULTIPLIER = 1.75;
+const INK_SPILL_SPEED_MULTIPLIER = 0.4;
+const INK_SPILL_PRESSURE_BONUS = 14;
 const INK_DRAIN_RATE = 28;
 const INK_RECOVER_RATE = 14;
 const MAX_INK = 100;
 
 export class PenNib {
-  constructor(input) {
+  constructor(input, studio = null) {
     this.input = input;
+    this.studio = studio;
+    this.radius = 14;
+    this.baseTargetPressure = 0;
+    this.targetPressure = 0;
+    this.inInkSpill = false;
     this.reset();
   }
 
@@ -55,8 +67,24 @@ export class PenNib {
       this.ink = Math.min(MAX_INK, this.ink + INK_RECOVER_RATE * dt);
     }
 
+    // Check ink spills (do not block; slow to 40% and add 14 to target pressure)
+    this.inInkSpill = false;
+    if (this.studio && this.studio.inkSpills) {
+      const nibCircle = { x: this.x, y: this.y, r: this.radius };
+      for (const spill of this.studio.inkSpills) {
+        if (circleIntersectsCircle(nibCircle, spill)) {
+          this.inInkSpill = true;
+          break;
+        }
+      }
+    }
+
+    this.targetPressure =
+      this.baseTargetPressure + (this.inInkSpill ? INK_SPILL_PRESSURE_BONUS : 0);
+
+    const spillFactor = this.inInkSpill ? INK_SPILL_SPEED_MULTIPLIER : 1;
     const targetSpeed = hasInput
-      ? BASE_SPEED * (wantsSurge ? SURGE_MULTIPLIER : 1)
+      ? BASE_SPEED * (wantsSurge ? SURGE_MULTIPLIER : 1) * spillFactor
       : 0;
     const targetVx = dirX * targetSpeed;
     const targetVy = dirY * targetSpeed;
@@ -70,9 +98,7 @@ export class PenNib {
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
-    // Keep within parchment studio bounds
-    this.x = Math.max(40, Math.min(GAME_WIDTH - 40, this.x));
-    this.y = Math.max(50, Math.min(GAME_HEIGHT - 50, this.y));
+    this._resolveCollisions();
 
     this.speed = Math.hypot(this.vx, this.vy);
 
@@ -104,6 +130,37 @@ export class PenNib {
         this.trail.splice(i, 1);
       }
     }
+  }
+
+  _resolveCollisions() {
+    const bounds = this.studio
+      ? this.studio.bounds
+      : { minX: 30, maxX: GAME_WIDTH - 30, minY: 39, maxY: GAME_HEIGHT - 39 };
+
+    const nibCircle = { x: this.x, y: this.y, r: this.radius };
+
+    for (let iter = 0; iter < 2; iter++) {
+      if (this.studio) {
+        for (const circle of this.studio.solidCircles) {
+          resolveCircleCircle(nibCircle, circle);
+        }
+        for (const rect of this.studio.solidRects) {
+          resolveCircleRect(nibCircle, rect);
+        }
+      }
+
+      nibCircle.x = Math.max(
+        bounds.minX + nibCircle.r,
+        Math.min(bounds.maxX - nibCircle.r, nibCircle.x)
+      );
+      nibCircle.y = Math.max(
+        bounds.minY + nibCircle.r,
+        Math.min(bounds.maxY - nibCircle.r, nibCircle.y)
+      );
+    }
+
+    this.x = nibCircle.x;
+    this.y = nibCircle.y;
   }
 
   render(ctx) {
