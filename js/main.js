@@ -1,5 +1,6 @@
 import { Engine } from './engine/engine.js';
 import { GameMode, GameState } from './engine/gameState.js';
+import { ParchmentStudio } from './world/parchmentStudio.js';
 import { World } from './world/world.js';
 import { Tachometer } from './entities/tachometer.js';
 import { HUD } from './ui/hud.js';
@@ -11,7 +12,8 @@ function init() {
   }
 
   const gameState = new GameState(GameMode.MENU);
-  const world = new World();
+  const studio = new ParchmentStudio();
+  const world = new World(studio);
   const tachometer = new Tachometer();
   world.addEntity(tachometer);
 

@@ -1,5 +1,6 @@
 export class World {
-  constructor() {
+  constructor(background = null) {
+    this.background = background;
     this.entities = [];
   }
 
@@ -17,6 +18,9 @@ export class World {
 
   render(ctx, width, height) {
     ctx.clearRect(0, 0, width, height);
+    if (this.background && typeof this.background.render === 'function') {
+      this.background.render(ctx, width, height);
+    }
     for (const entity of this.entities) {
       if (typeof entity.render === 'function') {
         entity.render(ctx, width, height);
