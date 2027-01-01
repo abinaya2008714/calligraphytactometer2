@@ -1,6 +1,7 @@
 export class HUD {
   constructor({ onClear, onReset }) {
     this.speedEl = document.getElementById('readout-speed');
+    this.inkEl = document.getElementById('readout-ink');
     this.statusEl = document.getElementById('readout-status');
     this.clearBtn = document.getElementById('btn-clear');
     this.resetBtn = document.getElementById('btn-reset');
@@ -16,6 +17,12 @@ export class HUD {
   setSpeed(speed) {
     if (this.speedEl) {
       this.speedEl.textContent = Math.round(speed).toString();
+    }
+  }
+
+  setInk(ink) {
+    if (this.inkEl) {
+      this.inkEl.textContent = Math.round(ink).toString();
     }
   }
 
